@@ -3,11 +3,11 @@ import Chat from "../models/Chat.js"
 import FriendRequest from "../models/FriendRequest.js"
 
 
+// for getting all the contacts
 export const getAllContacts = async (req, res) => {
 
-
     try {
-        // get the loggedin user
+        // get the logged in user
         const loggedInUser = req.user._id
 
         const [friends, groups] = await Promise.all([
@@ -17,7 +17,8 @@ export const getAllContacts = async (req, res) => {
             Chat.find({
                 isGroupChat: true,
                 users: { $elemMatch: { $eq: loggedInUser } },
-            }).populate("users", "-password").populate("groupAdmin", "-password") // getting the users and group admin
+            })
+            // .populate("users", "-password -friends").populate("groupAdmin", "-password -friends") // getting the users and group admin
         ])
 
 
@@ -35,7 +36,7 @@ export const getAllContacts = async (req, res) => {
         res.status(501).json({ message: "Internal server error" })
     }
 }
-
+// for sending friend request
 export const sendFriendRequest = async (req, res) => {
     try {
         // get the receiver ID whom we want to send the request
@@ -83,7 +84,7 @@ export const sendFriendRequest = async (req, res) => {
     }
 
 }
-
+// for getting all the friend requests
 export const getFriendRequests = async (req, res) => {
 
     try {
@@ -107,7 +108,7 @@ export const getFriendRequests = async (req, res) => {
         res.status(501).json({ message: " Internal server error" })
     }
 }
-
+// for accepting friend request
 export const acceptFriendRequest = async (req, res) => {
 
     try {
@@ -144,15 +145,14 @@ export const acceptFriendRequest = async (req, res) => {
     }
 
 }
-
+// for creating group
 export const createGroup = async (req, res) => {
 
     try {
         const { users, groupName } = req.body
         if (!groupName) return res.status(400).json({ message: "Please provide user name" })
-        console.log(users)
         if (users.length < 2) {
-            return res.status(400).json({ message: " More than two users required to create group" })
+            return res.status(400).json({ message: "More than two users required to create group" })
         }
 
         users.push(req.user)
@@ -169,6 +169,58 @@ export const createGroup = async (req, res) => {
         res.status(201).json({ fullGroupChat })
     } catch (error) {
         console.log("error in create group controller", error)
+        res.status(501).json({ message: "Internal server error" })
+    }
+}
+// for leaving group
+export const leaveGroup = async (req, res) => {
+    try {
+        const { groupId, userId } = req.body
+
+        const chat = await Chat.findById(groupId)
+        console.log(chat)
+        const isAdminLeaving = chat.groupAdmin.toString() === userId
+        console.log(isAdminLeaving)
+
+        if (isAdminLeaving) {
+
+            if (chat.users.length == 1) {
+                await Chat.findByIdAndDelete(groupId)
+                return res.status(200).json({ message: "Group deleted because the last user left" })
+            }
+            // find the new user to make new admin
+            const newAdmin = chat.users.find((u) => u._id !== userId)
+
+            const updatedChat = await Chat.findByIdAndUpdate(
+                groupId,
+                {
+                    $pull: { users: userId },
+                    groupAdmin: newAdmin
+                },
+                {
+                    new: true
+                }
+            )
+            return res.status(200).json({ message: "You left the group" })
+        } else {
+
+            const updatedChat = await Chat.findByIdAndUpdate(groupId,
+                {
+                    $pull: { users: userId }
+                },
+                { new: true }
+            )
+
+            const selfLeave = req.user._id === userId
+            if (selfLeave) {
+                return res.status(200).json({ message: "You left the group" })
+            }
+
+            res.status(200).json(updatedChat)
+        }
+
+    } catch (error) {
+        console.log("Error in leavegroup controller", error)
         res.status(501).json({ message: "Internal server error" })
 
     }
