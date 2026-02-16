@@ -11,6 +11,7 @@ export const signup = async (req, res) => {
         if (!email || !password || !fullName) {
             return res.status(400).json({ message: "Please provide all the details" })
         }
+        console.log(email , fullName , password)
         // check the password length
         if (password.length < 6) {
             return res.status(400).json({ message: "password must be at least 6 charaters" })
