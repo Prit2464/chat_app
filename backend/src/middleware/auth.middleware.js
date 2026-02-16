@@ -1,6 +1,7 @@
 import dotenv from "dotenv"
 import User from "../models/User.js"
 import jwt from "jsonwebtoken"
+
 dotenv.config()
 
 export const protectedRoute = async (req, res, next) => {
