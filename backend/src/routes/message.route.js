@@ -6,7 +6,7 @@ import limiter from "../lib/rateLimiter.js"
 
 const router = express.Router()
 
-router.use(limiter , protectedRoute)
+router.use(protectedRoute)
 
 router.post("/getChatId", getChatId)
 router.get("/getMessages/:chatId", chatAccess)
