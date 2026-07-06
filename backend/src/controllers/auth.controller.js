@@ -61,8 +61,10 @@ export const signup = async (req, res) => {
 
 export const login = async (req, res) => {
     const { email, password } = req.body
+    console.log(email , password)
 
     if (!email || !password) return res.status(400).json({ message: "Email and password required" })
+    
     try {
         const user = await User.findOne({ email })
 
@@ -95,7 +97,7 @@ export const updateProfile = async (req, res) => {
     try {
         const { profilePic } = req.body
         if (!profilePic) return res.status(400).json({ message: "Please provide profile picture" })
-
+      
         const userID = req.user._id
 
         const uploadResponse = await claudinary.uploader.upload(profilePic)

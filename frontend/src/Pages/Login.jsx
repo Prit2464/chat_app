@@ -9,7 +9,7 @@ import LoaderIcon from '../Components/LoaderIcon';
 
 
 function Login() {
-  const { isLogingIn  , login} = useAuthStore()
+  const { isLogingIn, login } = useAuthStore()
 
   const [formData, setFormData] = useState({ email: "", password: "" })
 
@@ -17,7 +17,7 @@ function Login() {
     e.preventDefault();
     login(formData)
   }
-  
+
   if (isLogingIn) return <LoaderIcon />
 
   return (
@@ -63,7 +63,7 @@ function Login() {
                     />
                   </div>
                 </div>
-                <button type='submit' className='w-full text-white font-medium bg-cyan-500 text-slate-900 py-2 rounded-2xl hover:bg-cyan-600 focus:ring-2 focus:ring-cyan-500 '>Sign Up</button>
+                <button type='submit' className='w-full text-white font-medium bg-cyan-500 text-slate-900 py-2 rounded-2xl hover:bg-cyan-600 focus:ring-2 focus:ring-cyan-500 '>Login</button>
               </form>
               <div className="mt-6 text-center text-slate-100">
                 <Link to="/signup" className="auth-link">

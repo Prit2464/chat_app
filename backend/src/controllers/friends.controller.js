@@ -9,6 +9,7 @@ export const getAllContacts = async (req, res) => {
     try {
         // get the logged in user
         const loggedInUser = req.user._id
+        // console.log("REq come to getAllContacts")
 
         const [friends, groups] = await Promise.all([
             // get the friends from the friends array in User Object and get the friends Object
@@ -39,8 +40,10 @@ export const getAllContacts = async (req, res) => {
 // for sending friend request
 export const sendFriendRequest = async (req, res) => {
     try {
+
         // get the receiver ID whom we want to send the request
         const { receiverID } = req.body
+
 
         if (!receiverID) {
             return res.status(400).json({ message: "Invalid Request" })
@@ -55,7 +58,7 @@ export const sendFriendRequest = async (req, res) => {
         });
         // if its already friend then return 
         if (alreadyFriends) {
-            return res.status(400).send({ message: "You are already friends with this user." });
+            return res.status(400).json({ message: "You are already friends with this user." });
         }
         // check for the existing request to prevent the sending again
         const existingRequest = await FriendRequest.findOne({
@@ -79,7 +82,7 @@ export const sendFriendRequest = async (req, res) => {
         res.status(201).json({ message: "Sent the friend request", request })
 
     } catch (error) {
-        console.log("error in get all contacts controller ", error)
+        console.log("error in send friend request controller ", error)
         res.staus(501).json({ message: "Internal server error" })
     }
 
@@ -88,8 +91,8 @@ export const sendFriendRequest = async (req, res) => {
 export const getFriendRequests = async (req, res) => {
 
     try {
-        const userId = req.user._id
 
+        const userId = req.user._id
 
         if (!userId) return res.status(400).json({ message: "Please Login" })
         // get all the friend request whose receiver is the user
@@ -99,15 +102,39 @@ export const getFriendRequests = async (req, res) => {
         }).populate("sender", "fullName profilePic") // send only sender name and the profile picture for frontend
 
         if (!requests) return res.status(200).json({ message: " You dont have any friend requests" })
-        console.log(requests)
 
-        res.status(200).json({ requests })
+
+        res.status(200).json(requests)
 
     } catch (error) {
         console.log("Error in getFriendRequests controller", error)
         res.status(501).json({ message: " Internal server error" })
     }
 }
+
+export const searchFriend = async (req, res) => {
+    try {
+
+        const keyword = req.query.search
+            ? {
+                $or: [
+                    { fullName: { $regex: req.query.search, $options: "i" } }
+                ],
+            }
+            : {};
+
+        const users = await User.find(keyword).find({ _id: { $ne: req.user._id } }).select("-password -friends")
+
+        res.status(200).json(users)
+
+
+    } catch (error) {
+        console.log("Error in searching friend controller", error)
+        res.status(501).json({ message: "Internal server error" })
+    }
+}
+
+
 // for accepting friend request
 export const acceptFriendRequest = async (req, res) => {
 
@@ -131,11 +158,13 @@ export const acceptFriendRequest = async (req, res) => {
         await User.findByIdAndUpdate(request.sender._id, { $addToSet: { friends: request.receiver._id } })
         // add the sender friend to the receiver in friends array in the user object
         await User.findByIdAndUpdate(request.receiver._id, { $addToSet: { friends: request.sender._id } })
+        const newFriend = await User.findById(request.sender._id).populate("fullName profilePic")
 
+        console.log(newFriend)
         // socket io implementaion for notifying user
 
 
-        res.status(200).json({ message: "Friend request accepted" })
+        res.status(200).json({ newFriend, message: "Friend request accepted" })
 
 
     } catch (error) {
@@ -164,7 +193,7 @@ export const createGroup = async (req, res) => {
             groupAdmin: req.user
         })
 
-        const fullGroupChat = await Chat.findOne({ _id: group._id }).populate("users", "-password -friends").populate("groupAdmin", "-password -friends")
+        const fullGroupChat = await Chat.findOne({ _id: group._id }).populate("users", "-password -friends").populate("groupAdmin", "fullName profilePic")
 
         res.status(201).json({ fullGroupChat })
     } catch (error) {
@@ -178,9 +207,9 @@ export const leaveGroup = async (req, res) => {
         const { groupId, userId } = req.body
 
         const chat = await Chat.findById(groupId)
-        console.log(chat)
+
         const isAdminLeaving = chat.groupAdmin.toString() === userId
-        console.log(isAdminLeaving)
+
 
         if (isAdminLeaving) {
 

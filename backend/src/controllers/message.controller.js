@@ -2,11 +2,13 @@ import User from "../models/User.js";
 import Chat from "../models/Chat.js"
 import Message from "../models/Message.js"
 import claudinary from "../lib/claudinary.js";
+import { io } from "../lib/socket.js";
 
 
 export const getChatId = async (req, res) => {
     try {
         const { userId } = req.body
+        console.log(userId)
 
         if (!userId) return res.status(400).json({ message: "Please provide a user id" })
         // we find the existing chat with both the users and not group chat
@@ -44,7 +46,7 @@ export const chatAccess = async (req, res) => {
 
     try {
         const { chatId } = req.params
-        // console.log(chatId)
+        // console.log(chatId , "req come to chat access")
 
         if (!chatId) return res.status(400).json({ message: "Invalid chatID" })
 
@@ -67,7 +69,7 @@ export const sendMessage = async (req, res) => {
     try {
         const { chatId, content, image } = req.body
 
-        if (!chatId || (!content && !image)) {
+        if (!chatId && (!content || !image)) {
             return res.status(400).send({ message: "Invalid data passed into request" });
         }
 
@@ -75,7 +77,7 @@ export const sendMessage = async (req, res) => {
 
         if (image) {
             const uploadResponse = await claudinary.uploader.upload(image, {
-                folder :"chat-app"
+                folder: "chat-app"
             })
             imageUrl = uploadResponse.secure_url
         }
@@ -84,18 +86,32 @@ export const sendMessage = async (req, res) => {
             sender: req.user._id,
             content: content,
             chat: chatId,
-            image:imageUrl
+            image: imageUrl
         })
-        await newMessage.save()
+        let message = await Message.create(newMessage)
 
 
+        message = await message.populate("sender", "fullName , profilePic")
+        message = await  message.populate("chat", "users")
+        console.log(message)
         // todo realtime message sending
+        message.chat.users.forEach((user) => {
+           
 
-        res.status(201).json(newMessage)
+
+            if (user.toString() === req.user._id.toString()) {
+                console.log("Match Skipping sender")
+                return
+            }
+            console.log("NO match sending to this user")
+            io.in(user.toString()).emit("newMessage", message)
+        })
+
+        res.status(201).json(message)
 
 
     } catch (error) {
         console.log("Error in send message controller", error)
-        res.status(501).json({message :" Internal server error"})
+        res.status(501).json({ message: " Internal server error" })
     }
 }

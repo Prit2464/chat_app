@@ -2,6 +2,7 @@ import express from "express"
 import dotenv from "dotenv"
 import cookieParser from "cookie-parser"
 import cors from "cors"
+import { app, server } from "./lib/socket.js"
 
 import authRoute from "./routes/auth.route.js"
 import friendsRoute from "./routes/friends.route.js"
@@ -10,7 +11,7 @@ import { connectDB } from "./lib/db.js"
 
 dotenv.config()
 
-const app = express()
+// const app = express()
 
 const PORT = process.env.PORT || 3000
 
@@ -24,7 +25,7 @@ app.use("/api/messages", messageRoute)
 
 
 
-app.listen(PORT, () => {
+server.listen(PORT, () => {
     console.log("server started on port: " + PORT)
     connectDB()  // database connection 
 })
